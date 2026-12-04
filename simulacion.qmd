@@ -1,0 +1,119 @@
+---
+title: "Estimación del área con Monte Carlo"
+jupyter: python3
+---
+
+## Qué área estimamos
+
+Como nuestra cónica es una **hipérbola**, estimamos el área de la región entre la **rama derecha** y su **lado recto** (la recta perpendicular al eje focal que pasa por el foco $F_1$).
+
+La rotación conserva las áreas, así que lanzamos los puntos en las coordenadas $(u, v)$, donde la hipérbola es
+
+$$\frac{u^2}{10} - \frac{v^2}{10} = 1, \qquad a = b = \sqrt{10}, \qquad c = 2\sqrt{5}.$$
+
+La región está entre el vértice ($u = \sqrt{10}$) y el lado recto ($u = 2\sqrt{5}$), y para cada $u$ va de $v = -\sqrt{u^2 - 10}$ a $v = \sqrt{u^2 - 10}$. Metemos la región en un rectángulo. El lado recto llega hasta $v = \pm b^2/a = \pm\sqrt{10}$, así que el rectángulo es
+
+$$\sqrt{10} \le u \le 2\sqrt{5}, \qquad -\sqrt{10} \le v \le \sqrt{10}.$$
+
+```{python}
+import numpy as np
+import sympy as sp
+import matplotlib.pyplot as plt
+
+# Parámetros de la simulación
+SEMILLA = 2026
+N = 100_000
+
+# Parámetros de la hipérbola (ver página Análisis)
+a = b = np.sqrt(10)
+c_f = np.sqrt(a**2 + b**2)
+
+# Rectángulo que contiene a la región
+u_min, u_max = a, c_f
+v_min, v_max = -b**2 / a, b**2 / a
+area_caja = (u_max - u_min) * (v_max - v_min)
+print("Área del rectángulo:", area_caja)
+```
+
+## Valor exacto
+
+Con SymPy integramos el alto de la región, $2\sqrt{u^2 - 10}$, desde el vértice hasta el lado recto:
+
+$$\text{Área} = \int_{\sqrt{10}}^{2\sqrt{5}} 2\sqrt{u^2 - 10}\,du = 10\sqrt{2} - 10\ln\!\left(1 + \sqrt{2}\right).$$
+
+```{python}
+uu = sp.symbols("u", positive=True)
+exacta = sp.integrate(2*sp.sqrt(uu**2 - 10), (uu, sp.sqrt(10), 2*sp.sqrt(5)))
+exacta_f = float(sp.N(exacta))
+print("Área exacta (SymPy):", exacta_f)
+
+# Forma cerrada obtenida a mano
+cerrada = 10*sp.sqrt(2) - 10*sp.log(1 + sp.sqrt(2))
+print("Forma cerrada:      ", float(sp.N(cerrada)))
+assert abs(exacta_f - float(sp.N(cerrada))) < 1e-9
+```
+
+## Simulación
+
+Lanzamos $N = 100\,000$ puntos al azar en el rectángulo y contamos los que quedan dentro de la región, es decir, los que cumplen $|v| \le \sqrt{u^2 - 10}$. El área estimada es el área del rectángulo por la fracción de puntos que cayeron dentro.
+
+```{python}
+def estimar_area(n, rng):
+    """Estima el área de la región con n puntos aleatorios."""
+    uu_ = rng.uniform(u_min, u_max, n)
+    vv_ = rng.uniform(v_min, v_max, n)
+    dentro = np.abs(vv_) <= np.sqrt(uu_**2 - 10)
+    return area_caja * dentro.mean(), uu_, vv_, dentro
+
+rng = np.random.default_rng(SEMILLA)
+estimada, uu_, vv_, dentro = estimar_area(N, rng)
+
+print(f"Semilla: {SEMILLA}")
+print(f"Número de puntos: {N}")
+print(f"Área estimada: {estimada:.5f}")
+print(f"Área exacta:   {exacta_f:.5f}")
+print(f"Error relativo: {abs(estimada - exacta_f)/exacta_f:.2%}")
+```
+
+```{python}
+#| label: fig-mc
+#| fig-cap: "Puntos aleatorios en las coordenadas $(u, v)$: en azul los que caen dentro de la región y en gris los que caen fuera (se muestran 3000)."
+
+m = 3000
+fig, ax = plt.subplots(figsize=(7, 5))
+ax.scatter(uu_[:m][dentro[:m]], vv_[:m][dentro[:m]], s=3, color="C0", label="dentro")
+ax.scatter(uu_[:m][~dentro[:m]], vv_[:m][~dentro[:m]], s=3, color="lightgray", label="fuera")
+tt = np.linspace(u_min, u_max, 300)
+ax.plot(tt, np.sqrt(tt**2 - 10), "k", lw=1.5, label="hipérbola")
+ax.plot(tt, -np.sqrt(tt**2 - 10), "k", lw=1.5)
+ax.set_xlabel("$u$")
+ax.set_ylabel("$v$")
+ax.set_title("Método de Monte Carlo")
+ax.legend(markerscale=4, loc="upper left")
+plt.show()
+```
+
+## Convergencia
+
+Repetimos la estimación con más y más puntos para ver cómo baja el error.
+
+```{python}
+#| label: fig-convergencia
+#| fig-cap: "Error absoluto de la estimación contra el número de puntos (escala log-log). La línea punteada es una referencia proporcional a $1/\\sqrt{N}$."
+
+rng = np.random.default_rng(SEMILLA)
+Ns = np.unique(np.logspace(2, 6, 25).astype(int))
+errores = np.array([abs(estimar_area(n, rng)[0] - exacta_f) for n in Ns])
+
+fig, ax = plt.subplots(figsize=(7, 4))
+ax.loglog(Ns, errores, "o-", label="error de la simulación")
+ax.loglog(Ns, errores[0]*np.sqrt(Ns[0])/np.sqrt(Ns), "k--", label="referencia $1/\\sqrt{N}$")
+ax.set_xlabel("número de puntos $N$")
+ax.set_ylabel("error absoluto")
+ax.set_title("Convergencia del método de Monte Carlo")
+ax.legend()
+ax.grid(alpha=0.3, which="both")
+plt.show()
+```
+
+**Interpretación.** Con $100\,000$ puntos la estimación queda muy cerca del valor exacto $10\sqrt{2} - 10\ln(1+\sqrt{2}) \approx 5.3284$. El error baja aproximadamente como $1/\sqrt{N}$: para reducir el error a la mitad se necesitan cuatro veces más puntos. Como la simulación usa una semilla, cualquiera puede repetirla y obtener los mismos números.

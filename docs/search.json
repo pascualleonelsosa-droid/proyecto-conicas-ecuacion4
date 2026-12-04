@@ -1,0 +1,191 @@
+[
+  {
+    "objectID": "visualizacion.html",
+    "href": "visualizacion.html",
+    "title": "Visualización",
+    "section": "",
+    "text": "import numpy as np\nimport sympy as sp\nimport matplotlib.pyplot as plt\nimport plotly.graph_objects as go\nfrom IPython.display import display, Math\nfrom funciones import x, y, u, v, coeficientes, angulo_rotacion, matriz_rotacion\n\n# Cónica asignada (la número 4) y su ángulo (ver página Análisis)\nF = 2*x**2 + 3*x*y - 2*y**2 - 25\nFnum = sp.lambdify((x, y), F, \"numpy\")\nA, B, C, D, E, F0 = coeficientes(F)\ntheta = angulo_rotacion(A, B, C)\nR = matriz_rotacion(theta)          # matriz de rotación de NumPy\n\n# Elementos obtenidos en la página Análisis (coordenadas u, v)\na = b = np.sqrt(10)\nc_f = np.sqrt(a**2 + b**2)          # distancia del centro a cada foco\n\nV1_uv, V2_uv = np.array([a, 0]), np.array([-a, 0])\nF1_uv, F2_uv = np.array([c_f, 0]), np.array([-c_f, 0])\n\n# Los mismos puntos en coordenadas x, y\nV1, V2 = R @ V1_uv, R @ V2_uv\nF1, F2 = R @ F1_uv, R @ F2_uv"
+  },
+  {
+    "objectID": "visualizacion.html#parte-4.-gráfica-2d",
+    "href": "visualizacion.html#parte-4.-gráfica-2d",
+    "title": "Visualización",
+    "section": "Parte 4. Gráfica 2D",
+    "text": "Parte 4. Gráfica 2D\nGraficamos la ecuación original como la curva de nivel cero de \\(F(x, y)\\), junto con los ejes rotados \\(u\\) y \\(v\\), el centro, los vértices, los focos, las asíntotas y los lados rectos.\n\nlim = 8\nX, Y = np.meshgrid(np.linspace(-lim, lim, 900), np.linspace(-lim, lim, 900))\nZ = Fnum(X, Y)\n\nfig, ax = plt.subplots(figsize=(9, 7))\nax.contour(X, Y, Z, levels=[0], colors=\"C0\", linewidths=2)\nax.plot([], [], color=\"C0\", lw=2, label=\"Hipérbola\")\n\n# Ejes rotados: u es el eje focal y v el eje conjugado\nt = np.array([-12, 12])\neje_u = R @ np.vstack([t, np.zeros_like(t)])\neje_v = R @ np.vstack([np.zeros_like(t), t])\nax.plot(eje_u[0], eje_u[1], \"k--\", lw=1, label=\"eje focal (eje $u$)\")\nax.plot(eje_v[0], eje_v[1], \"k:\", lw=1, label=\"eje conjugado (eje $v$)\")\n\n# Asíntotas: v = u  y  v = -u\nas1 = R @ np.vstack([t, t])\nas2 = R @ np.vstack([t, -t])\nax.plot(as1[0], as1[1], color=\"gray\", lw=1, label=\"asíntotas\")\nax.plot(as2[0], as2[1], color=\"gray\", lw=1)\n\n# Lados rectos: u = ±c, con v entre -b²/a y b²/a\nsemi = b**2 / a\nfor signo in (1, -1):\n    lr = R @ np.array([[signo*c_f, signo*c_f], [-semi, semi]])\n    ax.plot(lr[0], lr[1], color=\"C2\", lw=2)\nax.plot([], [], color=\"C2\", lw=2, label=\"lados rectos\")\n\nax.plot([V1[0], V2[0]], [V1[1], V2[1]], \"o\", color=\"C1\", label=\"vértices\")\nax.plot([F1[0], F2[0]], [F1[1], F2[1]], \"*\", color=\"C3\", markersize=13, label=\"focos\")\nax.plot(0, 0, \"k+\", markersize=10, label=\"centro\")\n\nax.set_aspect(\"equal\")\nax.set_xlim(-lim, lim)\nax.set_ylim(-lim, lim)\nax.set_xlabel(\"$x$\")\nax.set_ylabel(\"$y$\")\nax.set_title(\"Hipérbola rotada y sus elementos\")\nax.grid(alpha=0.3)\nax.legend(loc=\"upper left\", bbox_to_anchor=(1.02, 1), fontsize=9)\nplt.tight_layout()\nplt.show()\n\n\n\n\n\n\n\nFigure 1: Hipérbola \\(2x^2 + 3xy - 2y^2 - 25 = 0\\) con sus ejes rotados y sus elementos."
+  },
+  {
+    "objectID": "visualizacion.html#parte-5.-comprobación-con-una-matriz-de-rotación",
+    "href": "visualizacion.html#parte-5.-comprobación-con-una-matriz-de-rotación",
+    "title": "Visualización",
+    "section": "Parte 5. Comprobación con una matriz de rotación",
+    "text": "Parte 5. Comprobación con una matriz de rotación\n\nDe las ecuaciones de clase a una matriz\nEn clase vimos la rotación de ejes como dos ecuaciones:\n\\[x = u\\cos\\theta - v\\sin\\theta, \\qquad y = u\\sin\\theta + v\\cos\\theta.\\]\nCada ecuación es el producto de un renglón de la matriz por el vector \\((u, v)\\). Si ponemos las dos ecuaciones una arriba de la otra, el resultado es multiplicar la matriz de rotación por el vector columna:\n\\[\n\\begin{pmatrix} x \\\\ y \\end{pmatrix}\n=\n\\begin{pmatrix} \\cos\\theta & -\\sin\\theta \\\\ \\sin\\theta & \\cos\\theta \\end{pmatrix}\n\\begin{pmatrix} u \\\\ v \\end{pmatrix}\n=\n\\begin{pmatrix} u\\cos\\theta - v\\sin\\theta \\\\ u\\sin\\theta + v\\cos\\theta \\end{pmatrix}.\n\\]\nEl primer renglón da \\(x = u\\cos\\theta - v\\sin\\theta\\) y el segundo da \\(y = u\\sin\\theta + v\\cos\\theta\\): son exactamente las ecuaciones de clase. Lo comprobamos con matrices de SymPy:\n\nth = sp.symbols(\"theta\", real=True)\nRs = sp.Matrix([[sp.cos(th), -sp.sin(th)],\n                [sp.sin(th),  sp.cos(th)]])\nproducto = Rs * sp.Matrix([u, v])\ndisplay(Math(sp.latex(producto)))\n\nassert sp.expand(producto[0] - (u*sp.cos(th) - v*sp.sin(th))) == 0\nassert sp.expand(producto[1] - (u*sp.sin(th) + v*sp.cos(th))) == 0\nprint(\"El producto matricial coincide con las ecuaciones de clase\")\n\n\\(\\displaystyle \\left[\\begin{matrix}u \\cos{\\left(\\theta \\right)} - v \\sin{\\left(\\theta \\right)}\\\\u \\sin{\\left(\\theta \\right)} + v \\cos{\\left(\\theta \\right)}\\end{matrix}\\right]\\)\n\n\nEl producto matricial coincide con las ecuaciones de clase\n\n\n\n\nComprobación numérica\nParametrizamos la hipérbola en su forma canónica \\(\\frac{u^2}{10} - \\frac{v^2}{10} = 1\\) con funciones hiperbólicas, porque \\(\\cosh^2 t - \\sinh^2 t = 1\\):\n\\[u = \\pm\\sqrt{10}\\cosh t, \\qquad v = \\sqrt{10}\\sinh t.\\]\nEl signo \\(+\\) da la rama derecha y el signo \\(-\\) la rama izquierda. Giramos todos los puntos el ángulo \\(\\theta\\) con la matriz de NumPy y comprobamos que caen sobre la curva original \\(F(x, y) = 0\\).\n\nt = np.linspace(-1.3, 1.3, 400)\nP_der_uv = np.vstack([ a*np.cosh(t), b*np.sinh(t)])    # rama derecha, 2 × 400\nP_izq_uv = np.vstack([-a*np.cosh(t), b*np.sinh(t)])    # rama izquierda, 2 × 400\n\nP_der = R @ P_der_uv        # girar todos los puntos de una vez\nP_izq = R @ P_izq_uv\nP_xy = np.hstack([P_der, P_izq])\n\nerror = np.abs(Fnum(P_xy[0], P_xy[1]))\nprint(f\"Puntos girados: {P_xy.shape[1]}\")\nprint(f\"Error máximo |F(x, y)|: {error.max():.2e}\")\n\nPuntos girados: 800\nError máximo |F(x, y)|: 4.62e-14\n\n\n\nfig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11, 5))\n\nax1.plot(P_der_uv[0], P_der_uv[1], \"C0\")\nax1.plot(P_izq_uv[0], P_izq_uv[1], \"C0\")\nax1.set_title(\"Forma canónica en $(u, v)$\")\nax1.set_xlabel(\"$u$\")\nax1.set_ylabel(\"$v$\")\n\nax2.contour(X, Y, Z, levels=[0], colors=\"C0\", linewidths=4, alpha=0.4)\nax2.plot(P_der[0], P_der[1], \"r--\", lw=1.5)\nax2.plot(P_izq[0], P_izq[1], \"r--\", lw=1.5)\nax2.plot([], [], \"C0\", lw=4, alpha=0.4, label=\"curva original\")\nax2.plot([], [], \"r--\", label=\"canónica girada\")\nax2.set_xlim(-lim, lim)\nax2.set_ylim(-lim, lim)\nax2.set_title(\"Girada con la matriz de rotación\")\nax2.set_xlabel(\"$x$\")\nax2.set_ylabel(\"$y$\")\nax2.legend(loc=\"upper left\")\n\nfor ax_ in (ax1, ax2):\n    ax_.set_aspect(\"equal\")\n    ax_.grid(alpha=0.3)\nplt.tight_layout()\nplt.show()\n\n\n\n\n\n\n\nFigure 2: Hipérbola canónica en \\((u, v)\\) (izquierda) y girada el ángulo \\(\\theta\\) sobre la curva original (derecha).\n\n\n\n\n\nInterpretación. El error máximo es del orden del error de redondeo de la computadora (mucho menor que \\(10^{-10}\\)). Esto confirma la estrategia de la Parte 3: como \\(A \\neq C\\), usamos \\(\\theta = \\frac12\\arctan\\frac{B}{A - C}\\). Si el ángulo estuviera mal, los puntos girados no caerían sobre la curva original y el error sería grande."
+  },
+  {
+    "objectID": "visualizacion.html#parte-6.-comprobación-como-lugar-geométrico",
+    "href": "visualizacion.html#parte-6.-comprobación-como-lugar-geométrico",
+    "title": "Visualización",
+    "section": "Parte 6. Comprobación como lugar geométrico",
+    "text": "Parte 6. Comprobación como lugar geométrico\nUna hipérbola es el conjunto de puntos \\(P\\) tales que la diferencia de sus distancias a los focos, en valor absoluto, es constante e igual a \\(2a\\):\n\\[\\left|\\,d(P, F_1) - d(P, F_2)\\,\\right| = 2a = 2\\sqrt{10} \\approx 6.3246.\\]\n\nd1 = np.linalg.norm(P_xy.T - F1, axis=1)      # distancia al foco 1\nd2 = np.linalg.norm(P_xy.T - F2, axis=1)      # distancia al foco 2\ndiferencia = np.abs(d1 - d2)\n\nprint(\"Puntos comprobados:\", len(diferencia))\nprint(f\"2a = {2*a:.6f}\")\nprint(f\"Diferencia mínima: {diferencia.min():.6f}\")\nprint(f\"Diferencia máxima: {diferencia.max():.6f}\")\nprint(f\"Desviación máxima respecto de 2a: {np.abs(diferencia - 2*a).max():.2e}\")\nprint(\"¿Son iguales a 2a en todos los puntos?\", np.allclose(diferencia, 2*a))\n\nPuntos comprobados: 800\n2a = 6.324555\nDiferencia mínima: 6.324555\nDiferencia máxima: 6.324555\nDesviación máxima respecto de 2a: 3.55e-15\n¿Son iguales a 2a en todos los puntos? True\n\n\n\nfig, ax = plt.subplots(figsize=(7, 4))\nax.plot(diferencia, lw=3, alpha=0.6, label=\"$|d(P, F_1) - d(P, F_2)|$\")\nax.axhline(2*a, color=\"k\", ls=\"--\", label=\"$2a$\")\nax.axvline(len(t) - 0.5, color=\"gray\", lw=0.8)\nax.text(len(t)/2, 2*a*0.6, \"rama derecha\", ha=\"center\")\nax.text(1.5*len(t), 2*a*0.6, \"rama izquierda\", ha=\"center\")\nax.set_ylim(0, 2*a*1.3)\nax.set_xlabel(\"número de punto\")\nax.set_ylabel(\"diferencia de distancias\")\nax.set_title(\"Lugar geométrico de la hipérbola\")\nax.legend()\nax.grid(alpha=0.3)\nplt.show()\n\n\n\n\n\n\n\nFigure 3: Diferencia de distancias a los focos para 800 puntos de la hipérbola (ambas ramas). La línea punteada es \\(2a\\).\n\n\n\n\n\nInterpretación. La diferencia de distancias vale \\(2\\sqrt{10}\\) en los 800 puntos (la desviación es del orden del error de redondeo), en las dos ramas. Por lo tanto, la curva que obtuvimos cumple la definición de hipérbola con los focos que calculamos."
+  },
+  {
+    "objectID": "visualizacion.html#parte-8.-gráfica-3d-interactiva",
+    "href": "visualizacion.html#parte-8.-gráfica-3d-interactiva",
+    "title": "Visualización",
+    "section": "Parte 8. Gráfica 3D interactiva",
+    "text": "Parte 8. Gráfica 3D interactiva\nLa hipérbola es la curva de nivel 0 de la superficie \\(z = F(x, y) = 2x^2 + 3xy - 2y^2 - 25\\) (una superficie en forma de silla de montar): es la intersección de esa superficie con el plano \\(z = 0\\).\n\nxs = np.linspace(-lim, lim, 90)\nys = np.linspace(-lim, lim, 90)\nXX, YY = np.meshgrid(xs, ys)\nZZ = Fnum(XX, YY)\n\nfig3d = go.Figure()\nfig3d.add_trace(go.Surface(x=XX, y=YY, z=ZZ, opacity=0.8, colorscale=\"Viridis\",\n                           name=\"z = F(x, y)\", showscale=False))\nfig3d.add_trace(go.Surface(x=XX, y=YY, z=np.zeros_like(XX), opacity=0.35,\n                           colorscale=[[0, \"gray\"], [1, \"gray\"]],\n                           showscale=False, name=\"plano z = 0\"))\nfor i, rama in enumerate((P_der, P_izq)):\n    fig3d.add_trace(go.Scatter3d(x=rama[0], y=rama[1], z=np.zeros(rama.shape[1]),\n                                 mode=\"lines\", line=dict(color=\"red\", width=7),\n                                 name=\"hipérbola (z = 0)\", showlegend=(i == 0)))\nfig3d.update_layout(\n    title=\"La hipérbola como curva de nivel 0 de z = F(x, y)\",\n    scene=dict(xaxis_title=\"x\", yaxis_title=\"y\", zaxis_title=\"z\"),\n    height=600, margin=dict(l=0, r=0, t=50, b=0),\n)\nfig3d.show()\n\n\n\n                            \n                                            \n\n\nFigure 4: Superficie \\(z = F(x, y)\\), plano \\(z = 0\\) y su intersección (la hipérbola, en rojo)."
+  },
+  {
+    "objectID": "index.html",
+    "href": "index.html",
+    "title": "Atlas de cónicas rotadas: ecuación 4",
+    "section": "",
+    "text": "Autor: Leo (trabajo individual)\nCónica asignada (la número 4):\n\\[2x^2 + 3xy - 2y^2 - 25 = 0\\]\nEste sitio analiza la cónica con Python: la clasifica, elimina el término \\(xy\\) con una rotación de ejes, obtiene su forma canónica y sus elementos, la grafica en 2D y 3D, comprueba su definición como lugar geométrico y estima un área con el método de Monte Carlo."
+  },
+  {
+    "objectID": "index.html#resumen-de-resultados",
+    "href": "index.html#resumen-de-resultados",
+    "title": "Atlas de cónicas rotadas: ecuación 4",
+    "section": "Resumen de resultados",
+    "text": "Resumen de resultados\n\n\n\n\n\n\n\nResultado\nValor\n\n\n\n\nTipo de cónica\nHipérbola (\\(B^2 - 4AC = 25 &gt; 0\\))\n\n\nÁngulo de rotación\n\\(\\theta = \\frac12\\arctan\\frac{3}{4} \\approx 18.43^\\circ\\) (\\(\\cos\\theta = \\frac{3}{\\sqrt{10}}\\), \\(\\sin\\theta = \\frac{1}{\\sqrt{10}}\\))\n\n\nForma canónica\n\\(\\dfrac{u^2}{10} - \\dfrac{v^2}{10} = 1\\) (hipérbola equilátera, \\(a = b = \\sqrt{10}\\))\n\n\nCentro\n\\((0, 0)\\)\n\n\nVértices en \\((x, y)\\)\n\\((3, 1)\\) y \\((-3, -1)\\)\n\n\nFocos en \\((x, y)\\)\n\\((3\\sqrt{2}, \\sqrt{2})\\) y \\((-3\\sqrt{2}, -\\sqrt{2})\\)\n\n\nExcentricidad\n\\(e = \\sqrt{2}\\)\n\n\nEje focal\n\\(x - 3y = 0\\)\n\n\nAsíntotas\n\\(y = 2x\\) y \\(y = -\\dfrac{x}{2}\\)\n\n\nÁrea entre la rama derecha y el lado recto\n\\(10\\sqrt{2} - 10\\ln(1+\\sqrt{2}) \\approx 5.3284\\) (exacta)"
+  },
+  {
+    "objectID": "index.html#contenido",
+    "href": "index.html#contenido",
+    "title": "Atlas de cónicas rotadas: ecuación 4",
+    "section": "Contenido",
+    "text": "Contenido\n\nAnálisis: funciones del proyecto, pruebas, rotación, forma canónica y elementos.\nVisualización: gráfica 2D, matriz de rotación, lugar geométrico y gráfica 3D interactiva.\nMonte Carlo: estimación del área y gráfica de convergencia.\nConclusiones: qué aprendimos, quién hizo qué y referencias."
+  },
+  {
+    "objectID": "analisis.html",
+    "href": "analisis.html",
+    "title": "Análisis algebraico",
+    "section": "",
+    "text": "import numpy as np\nimport sympy as sp\nfrom IPython.display import display, Math\nfrom funciones import (x, y, u, v, coeficientes, clasificar_conica,\n                       angulo_rotacion, matriz_rotacion)\n\n\ndef ver(texto, expr):\n    \"\"\"Muestra 'texto = expr' con formato LaTeX.\"\"\"\n    display(Math(texto + \" = \" + sp.latex(expr)))"
+  },
+  {
+    "objectID": "analisis.html#funciones-del-proyecto",
+    "href": "analisis.html#funciones-del-proyecto",
+    "title": "Análisis algebraico",
+    "section": "Funciones del proyecto",
+    "text": "Funciones del proyecto\nEste es el contenido completo de funciones.py:\n\n\nfunciones.py\n\n\"\"\"Funciones del proyecto integrador: atlas de cónicas rotadas.\"\"\"\nimport numpy as np\nimport sympy as sp\n\nx, y, u, v = sp.symbols(\"x y u v\", real=True)\n\n\ndef coeficientes(expresion):\n    \"\"\"Regresa los coeficientes A, B, C, D, E, F de Ax² + Bxy + Cy² + Dx + Ey + F.\"\"\"\n    P = sp.Poly(expresion, x, y)\n    monomios = [x**2, x*y, y**2, x, y, 1]    # Orden de A, B, C, D, E, F\n    return [P.coeff_monomial(m) for m in monomios]\n\n\ndef clasificar_conica(A, B, C):\n    \"\"\"Clasifica la cónica según el discriminante B² - 4AC.\"\"\"\n    if A == 0 and B == 0 and C == 0:\n        raise ValueError(\"No es una ecuación de segundo grado: A, B y C son cero\")\n    discriminante = B**2 - 4*A*C\n    if discriminante &lt; 0:\n        return \"elipse\"\n    elif discriminante == 0:\n        return \"parábola\"\n    else:\n        return \"hipérbola\"\n\n\ndef angulo_rotacion(A, B, C):\n    \"\"\"Ángulo θ (en radianes) que elimina el término xy: tan(2θ) = B / (A - C).\"\"\"\n    if B == 0:\n        return 0                              # Sin término xy no hay que rotar\n    if A == C:\n        return sp.pi / 4                      # 2θ = 90°  →  θ = 45°\n    return sp.atan(sp.sympify(B) / (A - C)) / 2   # θ = ½ · arctan(B / (A - C))\n\n\ndef matriz_rotacion(theta):\n    \"\"\"Matriz de rotación de NumPy (2 × 2) para un ángulo theta en radianes.\"\"\"\n    t = float(theta)                          # NumPy necesita un número, no un símbolo\n    return np.array([[np.cos(t), -np.sin(t)],\n                     [np.sin(t),  np.cos(t)]])"
+  },
+  {
+    "objectID": "analisis.html#pruebas-de-las-funciones",
+    "href": "analisis.html#pruebas-de-las-funciones",
+    "title": "Análisis algebraico",
+    "section": "Pruebas de las funciones",
+    "text": "Pruebas de las funciones\nAntes de usar las funciones con nuestra cónica, las probamos con ecuaciones cuya respuesta ya conocemos. Si todo está bien, assert no muestra nada.\n\nassert clasificar_conica(1, 0, 1) == \"elipse\"        # x² + y² = 1\nassert clasificar_conica(1, 0, 0) == \"parábola\"      # y = x²\nassert clasificar_conica(0, 1, 0) == \"hipérbola\"     # xy = 4\nassert angulo_rotacion(5, 0, 5) == 0                 # B = 0: no se gira\nassert angulo_rotacion(1, 2, 1) == sp.pi / 4         # A = C: 45°\nassert angulo_rotacion(3, 2, 1) == sp.pi / 8         # caso general: tan(2θ) = 1\nassert coeficientes(x**2 + 3*x*y - 2*y**2 + x - 5) == [1, 3, -2, 1, 0, -5]\nprint(\"Todas las pruebas pasaron\")\n\nTodas las pruebas pasaron"
+  },
+  {
+    "objectID": "analisis.html#la-cónica-asignada-la-número-4",
+    "href": "analisis.html#la-cónica-asignada-la-número-4",
+    "title": "Análisis algebraico",
+    "section": "La cónica asignada (la número 4)",
+    "text": "La cónica asignada (la número 4)\n\\[2x^2 + 3xy - 2y^2 - 25 = 0\\]\n\nF = 2*x**2 + 3*x*y - 2*y**2 - 25\nA, B, C, D, E, F0 = coeficientes(F)\nprint(\"A, B, C, D, E, F =\", A, B, C, D, E, F0)\n\nA, B, C, D, E, F = 2 3 -2 0 0 -25"
+  },
+  {
+    "objectID": "analisis.html#clasificación",
+    "href": "analisis.html#clasificación",
+    "title": "Análisis algebraico",
+    "section": "Clasificación",
+    "text": "Clasificación\nEl discriminante es \\(B^2 - 4AC\\).\n\ndisc = B**2 - 4*A*C\ntipo = clasificar_conica(A, B, C)\nprint(\"Discriminante:\", disc)\nprint(\"Tipo de cónica:\", tipo)\n\nDiscriminante: 25\nTipo de cónica: hipérbola\n\n\nComo \\(B^2 - 4AC = 3^2 - 4(2)(-2) = 9 + 16 = 25 &gt; 0\\), la cónica es una hipérbola."
+  },
+  {
+    "objectID": "analisis.html#ángulo-de-rotación",
+    "href": "analisis.html#ángulo-de-rotación",
+    "title": "Análisis algebraico",
+    "section": "Ángulo de rotación",
+    "text": "Ángulo de rotación\nLos coeficientes cumplen \\(A = 2 \\neq C = -2\\) y \\(B = 3 \\neq 0\\). Estamos en el caso \\(A \\neq C\\), así que usamos\n\\[\\tan 2\\theta = \\frac{B}{A - C} = \\frac{3}{4} \\quad\\Longrightarrow\\quad \\theta = \\frac{1}{2}\\arctan\\frac{3}{4}.\\]\n(Si \\(B = 0\\) no habría que rotar, y si \\(A = C\\) la fórmula divide entre cero y se usa \\(2\\theta = 90°\\), es decir \\(\\theta = 45°\\).)\n\ntheta = angulo_rotacion(A, B, C)\nver(r\"\\theta\", theta)\nprint(\"θ en grados:\", float(sp.deg(theta)))\n\ncos2t = sp.cos(2*theta)\nver(r\"\\cos 2\\theta\", cos2t)\n\n# Fórmulas de ángulo mitad (θ está en el primer cuadrante)\nc = sp.sqrt((1 + cos2t) / 2)\ns = sp.sqrt((1 - cos2t) / 2)\nver(r\"\\cos\\theta\", c)\nver(r\"\\sin\\theta\", s)\n\n\\(\\displaystyle \\theta = \\frac{\\operatorname{atan}{\\left(\\frac{3}{4} \\right)}}{2}\\)\n\n\nθ en grados: 18.43494882292201\n\n\n\\(\\displaystyle \\cos 2\\theta = \\frac{4}{5}\\)\n\n\n\\(\\displaystyle \\cos\\theta = \\frac{3 \\sqrt{10}}{10}\\)\n\n\n\\(\\displaystyle \\sin\\theta = \\frac{\\sqrt{10}}{10}\\)\n\n\nObtuvimos valores exactos: \\(\\cos\\theta = \\frac{3}{\\sqrt{10}}\\) y \\(\\sin\\theta = \\frac{1}{\\sqrt{10}}\\) (aproximadamente \\(\\theta \\approx 18.43^\\circ\\))."
+  },
+  {
+    "objectID": "analisis.html#rotación-de-ejes",
+    "href": "analisis.html#rotación-de-ejes",
+    "title": "Análisis algebraico",
+    "section": "Rotación de ejes",
+    "text": "Rotación de ejes\nLas ecuaciones de rotación son \\(x = u\\cos\\theta - v\\sin\\theta\\) y \\(y = u\\sin\\theta + v\\cos\\theta\\). Las sustituimos en la ecuación.\n\nx_uv = c*u - s*v\ny_uv = s*u + c*v\nver(\"x\", x_uv)\nver(\"y\", y_uv)\n\nFuv = sp.expand(F.subs({x: x_uv, y: y_uv}, simultaneous=True))\nver(\"F(u,v)\", Fuv)\n\n# El término uv debe haber desaparecido\nassert sp.Poly(Fuv, u, v).coeff_monomial(u*v) == 0\nprint(\"El término uv desapareció\")\n\n\\(\\displaystyle x = \\frac{3 \\sqrt{10} u}{10} - \\frac{\\sqrt{10} v}{10}\\)\n\n\n\\(\\displaystyle y = \\frac{\\sqrt{10} u}{10} + \\frac{3 \\sqrt{10} v}{10}\\)\n\n\n\\(\\displaystyle F(u,v) = \\frac{5 u^{2}}{2} - \\frac{5 v^{2}}{2} - 25\\)\n\n\nEl término uv desapareció\n\n\nQuedó \\(\\frac52 u^2 - \\frac52 v^2 - 25 = 0\\), es decir, \\(u^2 - v^2 = 10\\)."
+  },
+  {
+    "objectID": "analisis.html#forma-canónica",
+    "href": "analisis.html#forma-canónica",
+    "title": "Análisis algebraico",
+    "section": "Forma canónica",
+    "text": "Forma canónica\nComo la ecuación original no tiene términos \\(Dx\\) ni \\(Ey\\), después de rotar tampoco aparecen términos de primer grado: no hace falta completar el cuadrado y el centro es el origen. Dividiendo entre 10:\n\\[\\frac{u^2}{10} - \\frac{v^2}{10} = 1.\\]\nComparando con \\(\\dfrac{u^2}{a^2} - \\dfrac{v^2}{b^2} = 1\\) obtenemos \\(a^2 = 10\\) y \\(b^2 = 10\\). Como \\(a = b\\), es una hipérbola equilátera (sus asíntotas son perpendiculares). Su eje focal es el eje \\(u\\).\n\nassert sp.simplify(Fuv - 25*(u**2/10 - v**2/10 - 1)) == 0\nprint(\"La forma canónica es equivalente a la ecuación rotada\")\n\nLa forma canónica es equivalente a la ecuación rotada"
+  },
+  {
+    "objectID": "analisis.html#elementos-de-la-hipérbola",
+    "href": "analisis.html#elementos-de-la-hipérbola",
+    "title": "Análisis algebraico",
+    "section": "Elementos de la hipérbola",
+    "text": "Elementos de la hipérbola\nPara una hipérbola \\(\\frac{u^2}{a^2} - \\frac{v^2}{b^2} = 1\\) se cumple \\(c^2 = a^2 + b^2\\) y \\(e = c/a\\). Primero en las coordenadas \\((u, v)\\):\n\na = sp.sqrt(10)\nb = sp.sqrt(10)\ncf = sp.sqrt(a**2 + b**2)            # distancia del centro a cada foco\ne = sp.simplify(cf / a)              # excentricidad\n\nV_uv = [(a, 0), (-a, 0)]             # vértices\nFo_uv = [(cf, 0), (-cf, 0)]          # focos\n\nver(\"a\", a)\nver(\"c\", sp.simplify(cf))\nver(\"e\", e)\nver(r\"\\text{lado recto: longitud } 2b^2/a\", sp.simplify(2*b**2/a))\nver(r\"\\text{asíntotas: } v\", sp.Symbol(r\"\\pm u\"))\n\n\\(\\displaystyle a = \\sqrt{10}\\)\n\n\n\\(\\displaystyle c = 2 \\sqrt{5}\\)\n\n\n\\(\\displaystyle e = \\sqrt{2}\\)\n\n\n\\(\\displaystyle \\text{lado recto: longitud } 2b^2/a = 2 \\sqrt{10}\\)\n\n\n\\(\\displaystyle \\text{asíntotas: } v = \\pm u\\)\n\n\nAhora los pasamos a \\((x, y)\\) con \\(x = cu - sv\\), \\(y = su + cv\\):\n\ndef a_xy(pu, pv):\n    \"\"\"Convierte un punto (u, v) a (x, y).\"\"\"\n    return (sp.simplify(c*pu - s*pv), sp.simplify(s*pu + c*pv))\n\nV_xy = [a_xy(*q) for q in V_uv]\nFo_xy = [a_xy(*q) for q in Fo_uv]\n\nver(r\"V_1\", sp.Point(*V_xy[0]))\nver(r\"V_2\", sp.Point(*V_xy[1]))\nver(r\"F_1\", sp.Point(*Fo_xy[0]))\nver(r\"F_2\", sp.Point(*Fo_xy[1]))\n\n# Ejes: eje focal v = 0 ; eje conjugado u = 0, con v = -s·x + c·y y u = c·x + s·y\neje_focal = sp.expand(-sp.sqrt(10)*(-s*x + c*y))\neje_conjugado = sp.expand(sp.sqrt(10)*(c*x + s*y))\nver(r\"\\text{eje focal}\", sp.Eq(eje_focal, 0))\nver(r\"\\text{eje conjugado}\", sp.Eq(eje_conjugado, 0))\n\n# Asíntotas: v = u  y  v = -u\nasintota1 = sp.expand(sp.sqrt(10)*((-s*x + c*y) - (c*x + s*y)))\nasintota2 = sp.expand(sp.sqrt(10)*((-s*x + c*y) + (c*x + s*y)))\nver(r\"\\text{asíntota 1: } y\", sp.solve(asintota1, y)[0])\nver(r\"\\text{asíntota 2: } y\", sp.solve(asintota2, y)[0])\n\n\\(\\displaystyle V_1 = \\operatorname{Point2D}\\left(3, 1\\right)\\)\n\n\n\\(\\displaystyle V_2 = \\operatorname{Point2D}\\left(-3, -1\\right)\\)\n\n\n\\(\\displaystyle F_1 = \\operatorname{Point2D}\\left(3 \\sqrt{2}, \\sqrt{2}\\right)\\)\n\n\n\\(\\displaystyle F_2 = \\operatorname{Point2D}\\left(- 3 \\sqrt{2}, - \\sqrt{2}\\right)\\)\n\n\n\\(\\displaystyle \\text{eje focal} = x - 3 y = 0\\)\n\n\n\\(\\displaystyle \\text{eje conjugado} = 3 x + y = 0\\)\n\n\n\\(\\displaystyle \\text{asíntota 1: } y = 2 x\\)\n\n\n\\(\\displaystyle \\text{asíntota 2: } y = - \\frac{x}{2}\\)\n\n\n\nComprobaciones\n\n# Los vértices están sobre la hipérbola\nfor q in V_xy:\n    assert sp.simplify(F.subs({x: q[0], y: q[1]})) == 0\n\n# Las asíntotas salen de factorizar la parte cuadrática: 2x² + 3xy - 2y² = (2x - y)(x + 2y)\nassert sp.expand(F + 25 - (2*x - y)*(x + 2*y)) == 0\nassert sp.simplify(sp.solve(asintota1, y)[0] - 2*x) == 0\nassert sp.simplify(sp.solve(asintota2, y)[0] + x/2) == 0\n\n# Relación c² = a² + b² y excentricidad\nassert sp.simplify(cf**2 - (a**2 + b**2)) == 0\nassert sp.simplify(e - sp.sqrt(2)) == 0\nprint(\"Todas las comprobaciones pasaron\")\n\nTodas las comprobaciones pasaron"
+  },
+  {
+    "objectID": "analisis.html#tabla-de-resultados",
+    "href": "analisis.html#tabla-de-resultados",
+    "title": "Análisis algebraico",
+    "section": "Tabla de resultados",
+    "text": "Tabla de resultados\n\n\n\n\n\n\n\n\nElemento\nEn \\((u, v)\\)\nEn \\((x, y)\\)\n\n\n\n\nTipo\nhipérbola\nhipérbola\n\n\nÁngulo de rotación\n\\(\\theta = \\frac12\\arctan\\frac{3}{4} \\approx 18.43^\\circ\\)\n\n\n\nForma canónica\n\\(\\dfrac{u^2}{10} - \\dfrac{v^2}{10} = 1\\)\n\n\n\nCentro\n\\((0, 0)\\)\n\\((0, 0)\\)\n\n\nVértices\n\\((\\pm\\sqrt{10},\\, 0)\\)\n\\((3, 1)\\) y \\((-3, -1)\\)\n\n\nFocos\n\\((\\pm 2\\sqrt{5},\\, 0)\\)\n\\((3\\sqrt{2}, \\sqrt{2})\\) y \\((-3\\sqrt{2}, -\\sqrt{2})\\)\n\n\nExcentricidad\n\\(e = \\dfrac{c}{a} = \\sqrt{2}\\)\n\n\n\nEje focal\n\\(v = 0\\)\n\\(x - 3y = 0\\)\n\n\nEje conjugado\n\\(u = 0\\)\n\\(3x + y = 0\\)\n\n\nAsíntotas\n\\(v = \\pm u\\)\n\\(y = 2x\\) y \\(y = -\\dfrac{x}{2}\\)\n\n\nLado recto\n\\(u = \\pm 2\\sqrt{5}\\), longitud \\(\\dfrac{2b^2}{a} = 2\\sqrt{10}\\)"
+  },
+  {
+    "objectID": "conclusiones.html",
+    "href": "conclusiones.html",
+    "title": "Conclusiones",
+    "section": "",
+    "text": "Una ecuación con término \\(xy\\) es una cónica rotada. El discriminante \\(B^2 - 4AC\\) dice qué tipo de cónica es sin necesidad de rotar: en nuestro caso vale \\(25 &gt; 0\\), así que es una hipérbola.\nCon el ángulo \\(\\theta = \\frac12\\arctan\\frac{B}{A - C}\\) el término \\(xy\\) desaparece. Aquí \\(\\tan 2\\theta = \\frac34\\), de donde \\(\\cos\\theta = \\frac{3}{\\sqrt{10}}\\) y \\(\\sin\\theta = \\frac{1}{\\sqrt{10}}\\).\nComo la ecuación no tiene términos \\(Dx\\) ni \\(Ey\\), el centro es el origen y no hizo falta completar el cuadrado. La forma canónica \\(\\frac{u^2}{10} - \\frac{v^2}{10} = 1\\) muestra que es una hipérbola equilátera: \\(a = b\\), las asíntotas son perpendiculares y \\(e = \\sqrt{2}\\).\nLas asíntotas también salen de factorizar la parte cuadrática: \\(2x^2 + 3xy - 2y^2 = (2x - y)(x + 2y)\\).\nLa rotación de ejes de clase es lo mismo que multiplicar por la matriz de rotación, y con NumPy podemos girar todos los puntos de la curva de una sola vez.\nComprobar con números (el error de la rotación, la diferencia constante de distancias a los focos, el valor exacto del área) nos da confianza en el resultado.\nEl método de Monte Carlo estimó el área entre la rama derecha y el lado recto, y su error baja como \\(1/\\sqrt{N}\\)."
+  },
+  {
+    "objectID": "conclusiones.html#qué-aprendimos",
+    "href": "conclusiones.html#qué-aprendimos",
+    "title": "Conclusiones",
+    "section": "",
+    "text": "Una ecuación con término \\(xy\\) es una cónica rotada. El discriminante \\(B^2 - 4AC\\) dice qué tipo de cónica es sin necesidad de rotar: en nuestro caso vale \\(25 &gt; 0\\), así que es una hipérbola.\nCon el ángulo \\(\\theta = \\frac12\\arctan\\frac{B}{A - C}\\) el término \\(xy\\) desaparece. Aquí \\(\\tan 2\\theta = \\frac34\\), de donde \\(\\cos\\theta = \\frac{3}{\\sqrt{10}}\\) y \\(\\sin\\theta = \\frac{1}{\\sqrt{10}}\\).\nComo la ecuación no tiene términos \\(Dx\\) ni \\(Ey\\), el centro es el origen y no hizo falta completar el cuadrado. La forma canónica \\(\\frac{u^2}{10} - \\frac{v^2}{10} = 1\\) muestra que es una hipérbola equilátera: \\(a = b\\), las asíntotas son perpendiculares y \\(e = \\sqrt{2}\\).\nLas asíntotas también salen de factorizar la parte cuadrática: \\(2x^2 + 3xy - 2y^2 = (2x - y)(x + 2y)\\).\nLa rotación de ejes de clase es lo mismo que multiplicar por la matriz de rotación, y con NumPy podemos girar todos los puntos de la curva de una sola vez.\nComprobar con números (el error de la rotación, la diferencia constante de distancias a los focos, el valor exacto del área) nos da confianza en el resultado.\nEl método de Monte Carlo estimó el área entre la rama derecha y el lado recto, y su error baja como \\(1/\\sqrt{N}\\)."
+  },
+  {
+    "objectID": "conclusiones.html#distribución-del-trabajo",
+    "href": "conclusiones.html#distribución-del-trabajo",
+    "title": "Conclusiones",
+    "section": "Distribución del trabajo",
+    "text": "Distribución del trabajo\nEste proyecto lo realicé de forma individual, por eso todos los commits del repositorio son míos.\n\n\n\n\n\n\n\nQuién\nQué hizo\n\n\n\n\nLeo\nArmó el repositorio, renderizó y publicó el sitio, revisó los resultados y estudió el código para poder explicarlo.\n\n\nClaude (IA)\nGeneró la mayor parte del código, del análisis algebraico y de los textos explicativos."
+  },
+  {
+    "objectID": "conclusiones.html#referencias",
+    "href": "conclusiones.html#referencias",
+    "title": "Conclusiones",
+    "section": "Referencias",
+    "text": "Referencias\n\nHoja de ejercicios Curvas y Lugares Geométricos, Geometría Analítica, semestre 2027-1.\nLibro del Taller de Cómputo, capítulo “Proyecto integrador: atlas de cónicas rotadas”.\nSymPy: documentación\nQuarto: crear un sitio web\nQuarto: publicar en GitHub Pages\nWikipedia: sección cónica\nUso de IA: la mayor parte del código, del análisis y de la redacción fue generada con Claude (Anthropic) a partir de la guía del capítulo. Yo revisé los resultados, publiqué el sitio y estudié el código para poder explicarlo."
+  },
+  {
+    "objectID": "simulacion.html",
+    "href": "simulacion.html",
+    "title": "Estimación del área con Monte Carlo",
+    "section": "",
+    "text": "Como nuestra cónica es una hipérbola, estimamos el área de la región entre la rama derecha y su lado recto (la recta perpendicular al eje focal que pasa por el foco \\(F_1\\)).\nLa rotación conserva las áreas, así que lanzamos los puntos en las coordenadas \\((u, v)\\), donde la hipérbola es\n\\[\\frac{u^2}{10} - \\frac{v^2}{10} = 1, \\qquad a = b = \\sqrt{10}, \\qquad c = 2\\sqrt{5}.\\]\nLa región está entre el vértice (\\(u = \\sqrt{10}\\)) y el lado recto (\\(u = 2\\sqrt{5}\\)), y para cada \\(u\\) va de \\(v = -\\sqrt{u^2 - 10}\\) a \\(v = \\sqrt{u^2 - 10}\\). Metemos la región en un rectángulo. El lado recto llega hasta \\(v = \\pm b^2/a = \\pm\\sqrt{10}\\), así que el rectángulo es\n\\[\\sqrt{10} \\le u \\le 2\\sqrt{5}, \\qquad -\\sqrt{10} \\le v \\le \\sqrt{10}.\\]\n\nimport numpy as np\nimport sympy as sp\nimport matplotlib.pyplot as plt\n\n# Parámetros de la simulación\nSEMILLA = 2026\nN = 100_000\n\n# Parámetros de la hipérbola (ver página Análisis)\na = b = np.sqrt(10)\nc_f = np.sqrt(a**2 + b**2)\n\n# Rectángulo que contiene a la región\nu_min, u_max = a, c_f\nv_min, v_max = -b**2 / a, b**2 / a\narea_caja = (u_max - u_min) * (v_max - v_min)\nprint(\"Área del rectángulo:\", area_caja)\n\nÁrea del rectángulo: 8.284271247461902"
+  },
+  {
+    "objectID": "simulacion.html#qué-área-estimamos",
+    "href": "simulacion.html#qué-área-estimamos",
+    "title": "Estimación del área con Monte Carlo",
+    "section": "",
+    "text": "Como nuestra cónica es una hipérbola, estimamos el área de la región entre la rama derecha y su lado recto (la recta perpendicular al eje focal que pasa por el foco \\(F_1\\)).\nLa rotación conserva las áreas, así que lanzamos los puntos en las coordenadas \\((u, v)\\), donde la hipérbola es\n\\[\\frac{u^2}{10} - \\frac{v^2}{10} = 1, \\qquad a = b = \\sqrt{10}, \\qquad c = 2\\sqrt{5}.\\]\nLa región está entre el vértice (\\(u = \\sqrt{10}\\)) y el lado recto (\\(u = 2\\sqrt{5}\\)), y para cada \\(u\\) va de \\(v = -\\sqrt{u^2 - 10}\\) a \\(v = \\sqrt{u^2 - 10}\\). Metemos la región en un rectángulo. El lado recto llega hasta \\(v = \\pm b^2/a = \\pm\\sqrt{10}\\), así que el rectángulo es\n\\[\\sqrt{10} \\le u \\le 2\\sqrt{5}, \\qquad -\\sqrt{10} \\le v \\le \\sqrt{10}.\\]\n\nimport numpy as np\nimport sympy as sp\nimport matplotlib.pyplot as plt\n\n# Parámetros de la simulación\nSEMILLA = 2026\nN = 100_000\n\n# Parámetros de la hipérbola (ver página Análisis)\na = b = np.sqrt(10)\nc_f = np.sqrt(a**2 + b**2)\n\n# Rectángulo que contiene a la región\nu_min, u_max = a, c_f\nv_min, v_max = -b**2 / a, b**2 / a\narea_caja = (u_max - u_min) * (v_max - v_min)\nprint(\"Área del rectángulo:\", area_caja)\n\nÁrea del rectángulo: 8.284271247461902"
+  },
+  {
+    "objectID": "simulacion.html#valor-exacto",
+    "href": "simulacion.html#valor-exacto",
+    "title": "Estimación del área con Monte Carlo",
+    "section": "Valor exacto",
+    "text": "Valor exacto\nCon SymPy integramos el alto de la región, \\(2\\sqrt{u^2 - 10}\\), desde el vértice hasta el lado recto:\n\\[\\text{Área} = \\int_{\\sqrt{10}}^{2\\sqrt{5}} 2\\sqrt{u^2 - 10}\\,du = 10\\sqrt{2} - 10\\ln\\!\\left(1 + \\sqrt{2}\\right).\\]\n\nuu = sp.symbols(\"u\", positive=True)\nexacta = sp.integrate(2*sp.sqrt(uu**2 - 10), (uu, sp.sqrt(10), 2*sp.sqrt(5)))\nexacta_f = float(sp.N(exacta))\nprint(\"Área exacta (SymPy):\", exacta_f)\n\n# Forma cerrada obtenida a mano\ncerrada = 10*sp.sqrt(2) - 10*sp.log(1 + sp.sqrt(2))\nprint(\"Forma cerrada:      \", float(sp.N(cerrada)))\nassert abs(exacta_f - float(sp.N(cerrada))) &lt; 1e-9\n\nÁrea exacta (SymPy): 5.32839975353552\nForma cerrada:       5.32839975353552"
+  },
+  {
+    "objectID": "simulacion.html#simulación",
+    "href": "simulacion.html#simulación",
+    "title": "Estimación del área con Monte Carlo",
+    "section": "Simulación",
+    "text": "Simulación\nLanzamos \\(N = 100\\,000\\) puntos al azar en el rectángulo y contamos los que quedan dentro de la región, es decir, los que cumplen \\(|v| \\le \\sqrt{u^2 - 10}\\). El área estimada es el área del rectángulo por la fracción de puntos que cayeron dentro.\n\ndef estimar_area(n, rng):\n    \"\"\"Estima el área de la región con n puntos aleatorios.\"\"\"\n    uu_ = rng.uniform(u_min, u_max, n)\n    vv_ = rng.uniform(v_min, v_max, n)\n    dentro = np.abs(vv_) &lt;= np.sqrt(uu_**2 - 10)\n    return area_caja * dentro.mean(), uu_, vv_, dentro\n\nrng = np.random.default_rng(SEMILLA)\nestimada, uu_, vv_, dentro = estimar_area(N, rng)\n\nprint(f\"Semilla: {SEMILLA}\")\nprint(f\"Número de puntos: {N}\")\nprint(f\"Área estimada: {estimada:.5f}\")\nprint(f\"Área exacta:   {exacta_f:.5f}\")\nprint(f\"Error relativo: {abs(estimada - exacta_f)/exacta_f:.2%}\")\n\nSemilla: 2026\nNúmero de puntos: 100000\nÁrea estimada: 5.32074\nÁrea exacta:   5.32840\nError relativo: 0.14%\n\n\n\nm = 3000\nfig, ax = plt.subplots(figsize=(7, 5))\nax.scatter(uu_[:m][dentro[:m]], vv_[:m][dentro[:m]], s=3, color=\"C0\", label=\"dentro\")\nax.scatter(uu_[:m][~dentro[:m]], vv_[:m][~dentro[:m]], s=3, color=\"lightgray\", label=\"fuera\")\ntt = np.linspace(u_min, u_max, 300)\nax.plot(tt, np.sqrt(tt**2 - 10), \"k\", lw=1.5, label=\"hipérbola\")\nax.plot(tt, -np.sqrt(tt**2 - 10), \"k\", lw=1.5)\nax.set_xlabel(\"$u$\")\nax.set_ylabel(\"$v$\")\nax.set_title(\"Método de Monte Carlo\")\nax.legend(markerscale=4, loc=\"upper left\")\nplt.show()\n\n\n\n\n\n\n\nFigure 1: Puntos aleatorios en las coordenadas \\((u, v)\\): en azul los que caen dentro de la región y en gris los que caen fuera (se muestran 3000)."
+  },
+  {
+    "objectID": "simulacion.html#convergencia",
+    "href": "simulacion.html#convergencia",
+    "title": "Estimación del área con Monte Carlo",
+    "section": "Convergencia",
+    "text": "Convergencia\nRepetimos la estimación con más y más puntos para ver cómo baja el error.\n\nrng = np.random.default_rng(SEMILLA)\nNs = np.unique(np.logspace(2, 6, 25).astype(int))\nerrores = np.array([abs(estimar_area(n, rng)[0] - exacta_f) for n in Ns])\n\nfig, ax = plt.subplots(figsize=(7, 4))\nax.loglog(Ns, errores, \"o-\", label=\"error de la simulación\")\nax.loglog(Ns, errores[0]*np.sqrt(Ns[0])/np.sqrt(Ns), \"k--\", label=\"referencia $1/\\\\sqrt{N}$\")\nax.set_xlabel(\"número de puntos $N$\")\nax.set_ylabel(\"error absoluto\")\nax.set_title(\"Convergencia del método de Monte Carlo\")\nax.legend()\nax.grid(alpha=0.3, which=\"both\")\nplt.show()\n\n\n\n\n\n\n\nFigure 2: Error absoluto de la estimación contra el número de puntos (escala log-log). La línea punteada es una referencia proporcional a \\(1/\\sqrt{N}\\).\n\n\n\n\n\nInterpretación. Con \\(100\\,000\\) puntos la estimación queda muy cerca del valor exacto \\(10\\sqrt{2} - 10\\ln(1+\\sqrt{2}) \\approx 5.3284\\). El error baja aproximadamente como \\(1/\\sqrt{N}\\): para reducir el error a la mitad se necesitan cuatro veces más puntos. Como la simulación usa una semilla, cualquiera puede repetirla y obtener los mismos números."
+  }
+]

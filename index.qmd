@@ -1,0 +1,33 @@
+---
+title: "Atlas de cónicas rotadas: ecuación 4"
+---
+
+**Autor:** Leo (trabajo individual)
+
+**Cónica asignada (la número 4):**
+
+$$2x^2 + 3xy - 2y^2 - 25 = 0$$
+
+Este sitio analiza la cónica con Python: la clasifica, elimina el término $xy$ con una rotación de ejes, obtiene su forma canónica y sus elementos, la grafica en 2D y 3D, comprueba su definición como lugar geométrico y estima un área con el método de Monte Carlo.
+
+## Resumen de resultados
+
+| Resultado | Valor |
+|---|---|
+| Tipo de cónica | Hipérbola ($B^2 - 4AC = 25 > 0$) |
+| Ángulo de rotación | $\theta = \frac12\arctan\frac{3}{4} \approx 18.43^\circ$ ($\cos\theta = \frac{3}{\sqrt{10}}$, $\sin\theta = \frac{1}{\sqrt{10}}$) |
+| Forma canónica | $\dfrac{u^2}{10} - \dfrac{v^2}{10} = 1$ (hipérbola equilátera, $a = b = \sqrt{10}$) |
+| Centro | $(0, 0)$ |
+| Vértices en $(x, y)$ | $(3, 1)$ y $(-3, -1)$ |
+| Focos en $(x, y)$ | $(3\sqrt{2}, \sqrt{2})$ y $(-3\sqrt{2}, -\sqrt{2})$ |
+| Excentricidad | $e = \sqrt{2}$ |
+| Eje focal | $x - 3y = 0$ |
+| Asíntotas | $y = 2x$ y $y = -\dfrac{x}{2}$ |
+| Área entre la rama derecha y el lado recto | $10\sqrt{2} - 10\ln(1+\sqrt{2}) \approx 5.3284$ (exacta) |
+
+## Contenido
+
+- **Análisis:** funciones del proyecto, pruebas, rotación, forma canónica y elementos.
+- **Visualización:** gráfica 2D, matriz de rotación, lugar geométrico y gráfica 3D interactiva.
+- **Monte Carlo:** estimación del área y gráfica de convergencia.
+- **Conclusiones:** qué aprendimos, quién hizo qué y referencias.

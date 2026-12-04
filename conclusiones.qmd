@@ -1,0 +1,32 @@
+---
+title: "Conclusiones"
+---
+
+## Qué aprendimos
+
+- Una ecuación con término $xy$ es una cónica **rotada**. El discriminante $B^2 - 4AC$ dice qué tipo de cónica es sin necesidad de rotar: en nuestro caso vale $25 > 0$, así que es una **hipérbola**.
+- Con el ángulo $\theta = \frac12\arctan\frac{B}{A - C}$ el término $xy$ desaparece. Aquí $\tan 2\theta = \frac34$, de donde $\cos\theta = \frac{3}{\sqrt{10}}$ y $\sin\theta = \frac{1}{\sqrt{10}}$.
+- Como la ecuación no tiene términos $Dx$ ni $Ey$, el centro es el origen y no hizo falta completar el cuadrado. La forma canónica $\frac{u^2}{10} - \frac{v^2}{10} = 1$ muestra que es una hipérbola equilátera: $a = b$, las asíntotas son perpendiculares y $e = \sqrt{2}$.
+- Las asíntotas también salen de factorizar la parte cuadrática: $2x^2 + 3xy - 2y^2 = (2x - y)(x + 2y)$.
+- La rotación de ejes de clase es lo mismo que multiplicar por la matriz de rotación, y con NumPy podemos girar todos los puntos de la curva de una sola vez.
+- Comprobar con números (el error de la rotación, la diferencia constante de distancias a los focos, el valor exacto del área) nos da confianza en el resultado.
+- El método de Monte Carlo estimó el área entre la rama derecha y el lado recto, y su error baja como $1/\sqrt{N}$.
+
+## Distribución del trabajo
+
+Este proyecto lo realicé de forma individual, por eso todos los *commits* del repositorio son míos.
+
+| Quién | Qué hizo |
+|---|---|
+| Leo | Armó el repositorio, renderizó y publicó el sitio, revisó los resultados y estudió el código para poder explicarlo. |
+| Claude (IA) | Generó la mayor parte del código, del análisis algebraico y de los textos explicativos. |
+
+## Referencias
+
+- Hoja de ejercicios *Curvas y Lugares Geométricos*, Geometría Analítica, semestre 2027-1.
+- Libro del Taller de Cómputo, capítulo "Proyecto integrador: atlas de cónicas rotadas".
+- [SymPy: documentación](https://docs.sympy.org/latest/tutorials/intro-tutorial/index.html)
+- [Quarto: crear un sitio web](https://quarto.org/docs/websites/)
+- [Quarto: publicar en GitHub Pages](https://quarto.org/docs/publishing/github-pages.html)
+- [Wikipedia: sección cónica](https://es.wikipedia.org/wiki/Secci%C3%B3n_c%C3%B3nica)
+- Uso de IA: la mayor parte del código, del análisis y de la redacción fue generada con Claude (Anthropic) a partir de la guía del capítulo. Yo revisé los resultados, publiqué el sitio y estudié el código para poder explicarlo.

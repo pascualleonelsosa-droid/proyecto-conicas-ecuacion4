@@ -1,0 +1,242 @@
+---
+title: "Visualización"
+jupyter: python3
+---
+
+```{python}
+import numpy as np
+import sympy as sp
+import matplotlib.pyplot as plt
+import plotly.graph_objects as go
+from IPython.display import display, Math
+from funciones import x, y, u, v, coeficientes, angulo_rotacion, matriz_rotacion
+
+# Cónica asignada (la número 4) y su ángulo (ver página Análisis)
+F = 2*x**2 + 3*x*y - 2*y**2 - 25
+Fnum = sp.lambdify((x, y), F, "numpy")
+A, B, C, D, E, F0 = coeficientes(F)
+theta = angulo_rotacion(A, B, C)
+R = matriz_rotacion(theta)          # matriz de rotación de NumPy
+
+# Elementos obtenidos en la página Análisis (coordenadas u, v)
+a = b = np.sqrt(10)
+c_f = np.sqrt(a**2 + b**2)          # distancia del centro a cada foco
+
+V1_uv, V2_uv = np.array([a, 0]), np.array([-a, 0])
+F1_uv, F2_uv = np.array([c_f, 0]), np.array([-c_f, 0])
+
+# Los mismos puntos en coordenadas x, y
+V1, V2 = R @ V1_uv, R @ V2_uv
+F1, F2 = R @ F1_uv, R @ F2_uv
+```
+
+## Parte 4. Gráfica 2D
+
+Graficamos la ecuación **original** como la curva de nivel cero de $F(x, y)$, junto con los ejes rotados $u$ y $v$, el centro, los vértices, los focos, las asíntotas y los lados rectos.
+
+```{python}
+#| label: fig-2d
+#| fig-cap: "Hipérbola $2x^2 + 3xy - 2y^2 - 25 = 0$ con sus ejes rotados y sus elementos."
+
+lim = 8
+X, Y = np.meshgrid(np.linspace(-lim, lim, 900), np.linspace(-lim, lim, 900))
+Z = Fnum(X, Y)
+
+fig, ax = plt.subplots(figsize=(9, 7))
+ax.contour(X, Y, Z, levels=[0], colors="C0", linewidths=2)
+ax.plot([], [], color="C0", lw=2, label="Hipérbola")
+
+# Ejes rotados: u es el eje focal y v el eje conjugado
+t = np.array([-12, 12])
+eje_u = R @ np.vstack([t, np.zeros_like(t)])
+eje_v = R @ np.vstack([np.zeros_like(t), t])
+ax.plot(eje_u[0], eje_u[1], "k--", lw=1, label="eje focal (eje $u$)")
+ax.plot(eje_v[0], eje_v[1], "k:", lw=1, label="eje conjugado (eje $v$)")
+
+# Asíntotas: v = u  y  v = -u
+as1 = R @ np.vstack([t, t])
+as2 = R @ np.vstack([t, -t])
+ax.plot(as1[0], as1[1], color="gray", lw=1, label="asíntotas")
+ax.plot(as2[0], as2[1], color="gray", lw=1)
+
+# Lados rectos: u = ±c, con v entre -b²/a y b²/a
+semi = b**2 / a
+for signo in (1, -1):
+    lr = R @ np.array([[signo*c_f, signo*c_f], [-semi, semi]])
+    ax.plot(lr[0], lr[1], color="C2", lw=2)
+ax.plot([], [], color="C2", lw=2, label="lados rectos")
+
+ax.plot([V1[0], V2[0]], [V1[1], V2[1]], "o", color="C1", label="vértices")
+ax.plot([F1[0], F2[0]], [F1[1], F2[1]], "*", color="C3", markersize=13, label="focos")
+ax.plot(0, 0, "k+", markersize=10, label="centro")
+
+ax.set_aspect("equal")
+ax.set_xlim(-lim, lim)
+ax.set_ylim(-lim, lim)
+ax.set_xlabel("$x$")
+ax.set_ylabel("$y$")
+ax.set_title("Hipérbola rotada y sus elementos")
+ax.grid(alpha=0.3)
+ax.legend(loc="upper left", bbox_to_anchor=(1.02, 1), fontsize=9)
+plt.tight_layout()
+plt.show()
+```
+
+## Parte 5. Comprobación con una matriz de rotación
+
+### De las ecuaciones de clase a una matriz
+
+En clase vimos la rotación de ejes como dos ecuaciones:
+
+$$x = u\cos\theta - v\sin\theta, \qquad y = u\sin\theta + v\cos\theta.$$
+
+Cada ecuación es el producto de un renglón de la matriz por el vector $(u, v)$. Si ponemos las dos ecuaciones una arriba de la otra, el resultado es multiplicar la matriz de rotación por el vector columna:
+
+$$
+\begin{pmatrix} x \\ y \end{pmatrix}
+=
+\begin{pmatrix} \cos\theta & -\sin\theta \\ \sin\theta & \cos\theta \end{pmatrix}
+\begin{pmatrix} u \\ v \end{pmatrix}
+=
+\begin{pmatrix} u\cos\theta - v\sin\theta \\ u\sin\theta + v\cos\theta \end{pmatrix}.
+$$
+
+El primer renglón da $x = u\cos\theta - v\sin\theta$ y el segundo da $y = u\sin\theta + v\cos\theta$: son exactamente las ecuaciones de clase. Lo comprobamos con matrices de SymPy:
+
+```{python}
+th = sp.symbols("theta", real=True)
+Rs = sp.Matrix([[sp.cos(th), -sp.sin(th)],
+                [sp.sin(th),  sp.cos(th)]])
+producto = Rs * sp.Matrix([u, v])
+display(Math(sp.latex(producto)))
+
+assert sp.expand(producto[0] - (u*sp.cos(th) - v*sp.sin(th))) == 0
+assert sp.expand(producto[1] - (u*sp.sin(th) + v*sp.cos(th))) == 0
+print("El producto matricial coincide con las ecuaciones de clase")
+```
+
+### Comprobación numérica
+
+Parametrizamos la hipérbola en su forma canónica $\frac{u^2}{10} - \frac{v^2}{10} = 1$ con funciones hiperbólicas, porque $\cosh^2 t - \sinh^2 t = 1$:
+
+$$u = \pm\sqrt{10}\cosh t, \qquad v = \sqrt{10}\sinh t.$$
+
+El signo $+$ da la rama derecha y el signo $-$ la rama izquierda. Giramos todos los puntos el ángulo $\theta$ con la matriz de NumPy y comprobamos que caen sobre la curva original $F(x, y) = 0$.
+
+```{python}
+t = np.linspace(-1.3, 1.3, 400)
+P_der_uv = np.vstack([ a*np.cosh(t), b*np.sinh(t)])    # rama derecha, 2 × 400
+P_izq_uv = np.vstack([-a*np.cosh(t), b*np.sinh(t)])    # rama izquierda, 2 × 400
+
+P_der = R @ P_der_uv        # girar todos los puntos de una vez
+P_izq = R @ P_izq_uv
+P_xy = np.hstack([P_der, P_izq])
+
+error = np.abs(Fnum(P_xy[0], P_xy[1]))
+print(f"Puntos girados: {P_xy.shape[1]}")
+print(f"Error máximo |F(x, y)|: {error.max():.2e}")
+```
+
+```{python}
+#| label: fig-rotacion
+#| fig-cap: "Hipérbola canónica en $(u, v)$ (izquierda) y girada el ángulo $\\theta$ sobre la curva original (derecha)."
+
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11, 5))
+
+ax1.plot(P_der_uv[0], P_der_uv[1], "C0")
+ax1.plot(P_izq_uv[0], P_izq_uv[1], "C0")
+ax1.set_title("Forma canónica en $(u, v)$")
+ax1.set_xlabel("$u$")
+ax1.set_ylabel("$v$")
+
+ax2.contour(X, Y, Z, levels=[0], colors="C0", linewidths=4, alpha=0.4)
+ax2.plot(P_der[0], P_der[1], "r--", lw=1.5)
+ax2.plot(P_izq[0], P_izq[1], "r--", lw=1.5)
+ax2.plot([], [], "C0", lw=4, alpha=0.4, label="curva original")
+ax2.plot([], [], "r--", label="canónica girada")
+ax2.set_xlim(-lim, lim)
+ax2.set_ylim(-lim, lim)
+ax2.set_title("Girada con la matriz de rotación")
+ax2.set_xlabel("$x$")
+ax2.set_ylabel("$y$")
+ax2.legend(loc="upper left")
+
+for ax_ in (ax1, ax2):
+    ax_.set_aspect("equal")
+    ax_.grid(alpha=0.3)
+plt.tight_layout()
+plt.show()
+```
+
+**Interpretación.** El error máximo es del orden del error de redondeo de la computadora (mucho menor que $10^{-10}$). Esto confirma la estrategia de la Parte 3: como $A \neq C$, usamos $\theta = \frac12\arctan\frac{B}{A - C}$. Si el ángulo estuviera mal, los puntos girados no caerían sobre la curva original y el error sería grande.
+
+## Parte 6. Comprobación como lugar geométrico
+
+Una hipérbola es el conjunto de puntos $P$ tales que la diferencia de sus distancias a los focos, en valor absoluto, es constante e igual a $2a$:
+
+$$\left|\,d(P, F_1) - d(P, F_2)\,\right| = 2a = 2\sqrt{10} \approx 6.3246.$$
+
+```{python}
+d1 = np.linalg.norm(P_xy.T - F1, axis=1)      # distancia al foco 1
+d2 = np.linalg.norm(P_xy.T - F2, axis=1)      # distancia al foco 2
+diferencia = np.abs(d1 - d2)
+
+print("Puntos comprobados:", len(diferencia))
+print(f"2a = {2*a:.6f}")
+print(f"Diferencia mínima: {diferencia.min():.6f}")
+print(f"Diferencia máxima: {diferencia.max():.6f}")
+print(f"Desviación máxima respecto de 2a: {np.abs(diferencia - 2*a).max():.2e}")
+print("¿Son iguales a 2a en todos los puntos?", np.allclose(diferencia, 2*a))
+```
+
+```{python}
+#| label: fig-lugar
+#| fig-cap: "Diferencia de distancias a los focos para 800 puntos de la hipérbola (ambas ramas). La línea punteada es $2a$."
+
+fig, ax = plt.subplots(figsize=(7, 4))
+ax.plot(diferencia, lw=3, alpha=0.6, label="$|d(P, F_1) - d(P, F_2)|$")
+ax.axhline(2*a, color="k", ls="--", label="$2a$")
+ax.axvline(len(t) - 0.5, color="gray", lw=0.8)
+ax.text(len(t)/2, 2*a*0.6, "rama derecha", ha="center")
+ax.text(1.5*len(t), 2*a*0.6, "rama izquierda", ha="center")
+ax.set_ylim(0, 2*a*1.3)
+ax.set_xlabel("número de punto")
+ax.set_ylabel("diferencia de distancias")
+ax.set_title("Lugar geométrico de la hipérbola")
+ax.legend()
+ax.grid(alpha=0.3)
+plt.show()
+```
+
+**Interpretación.** La diferencia de distancias vale $2\sqrt{10}$ en los 800 puntos (la desviación es del orden del error de redondeo), en las dos ramas. Por lo tanto, la curva que obtuvimos cumple la definición de hipérbola con los focos que calculamos.
+
+## Parte 8. Gráfica 3D interactiva
+
+La hipérbola es la **curva de nivel 0** de la superficie $z = F(x, y) = 2x^2 + 3xy - 2y^2 - 25$ (una superficie en forma de silla de montar): es la intersección de esa superficie con el plano $z = 0$.
+
+```{python}
+#| label: fig-3d
+#| fig-cap: "Superficie $z = F(x, y)$, plano $z = 0$ y su intersección (la hipérbola, en rojo)."
+
+xs = np.linspace(-lim, lim, 90)
+ys = np.linspace(-lim, lim, 90)
+XX, YY = np.meshgrid(xs, ys)
+ZZ = Fnum(XX, YY)
+
+fig3d = go.Figure()
+fig3d.add_trace(go.Surface(x=XX, y=YY, z=ZZ, opacity=0.8, colorscale="Viridis",
+                           name="z = F(x, y)", showscale=False))
+fig3d.add_trace(go.Surface(x=XX, y=YY, z=np.zeros_like(XX), opacity=0.35,
+                           colorscale=[[0, "gray"], [1, "gray"]],
+                           showscale=False, name="plano z = 0"))
+for i, rama in enumerate((P_der, P_izq)):
+    fig3d.add_trace(go.Scatter3d(x=rama[0], y=rama[1], z=np.zeros(rama.shape[1]),
+                                 mode="lines", line=dict(color="red", width=7),
+                                 name="hipérbola (z = 0)", showlegend=(i == 0)))
+fig3d.update_layout(
+    title="La hipérbola como curva de nivel 0 de z = F(x, y)",
+    scene=dict(xaxis_title="x", yaxis_title="y", zaxis_title="z"),
+    height=600, margin=dict(l=0, r=0, t=50, b=0),
+)
+fig3d.show()
+```
